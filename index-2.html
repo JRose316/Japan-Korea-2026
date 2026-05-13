@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JP × KR 2026 — Lodging Vote</title>
+<meta name="description" content="Lodging options and vote for our 2026 Japan & South Korea trip." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500;700;900&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+
+<style>
+  /* ========== RESET & BASE ========== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Lora', Georgia, serif;
+    font-size: 17px;
+    line-height: 1.65;
+    overflow-x: hidden;
+  }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+
+  /* ========== PALETTE ========== */
+  :root {
+    --paper: #f4ede0;
+    --paper-2: #ebe3d3;
+    --ink: #1a1a1a;
+    --ink-2: #4a4a4a;
+    --ink-3: #7a7a7a;
+    --border: #d4ccba;
+    --gold: #b88a2c;
+
+    /* City accents */
+    --tokyo: #8b1a1a;
+    --kyoto: #5a6b3d;
+    --osaka: #b07d2c;
+    --seoul: #2c3e5c;
+  }
+
+  /* ========== TYPOGRAPHY ========== */
+  .display { font-family: 'Noto Serif JP', 'Lora', serif; font-weight: 700; letter-spacing: -0.02em; }
+  .ui { font-family: 'Manrope', system-ui, sans-serif; }
+  .label {
+    font-family: 'Manrope', system-ui, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+
+  /* ========== LAYOUT ========== */
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 28px; }
+  .container-narrow { max-width: 880px; margin: 0 auto; padding: 0 28px; }
+
+  /* ========== HERO ========== */
+  .hero {
+    position: relative;
+    min-height: 92vh;
+    padding: 80px 0 60px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(139,26,26,0.06), transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(44,62,92,0.06), transparent 40%);
+    pointer-events: none;
+  }
+  .hero-kanji {
+    position: absolute;
+    top: 50%;
+    right: -40px;
+    transform: translateY(-50%);
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 900;
+    font-size: clamp(180px, 24vw, 360px);
+    color: var(--ink);
+    opacity: 0.04;
+    writing-mode: vertical-rl;
+    line-height: 0.9;
+    user-select: none;
+    pointer-events: none;
+  }
+  .hero-inner { position: relative; z-index: 2; }
+  .hero-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .hero-eyebrow .line { flex: 1; max-width: 60px; height: 1px; background: var(--ink); }
+  .hero-title {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: clamp(48px, 9vw, 120px);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    margin-bottom: 36px;
+  }
+  .hero-title .light { font-weight: 400; font-style: italic; font-family: 'Lora', serif; }
+  .hero-title .accent { color: var(--tokyo); }
+  .hero-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 32px;
+    margin-top: 60px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+    max-width: 880px;
+  }
+  .hero-meta-item .num {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: 36px;
+    line-height: 1;
+    margin-top: 6px;
+    margin-bottom: 4px;
+  }
+  .hero-meta-item .sub { font-size: 13px; color: var(--ink-2); }
+
+  /* ========== NAME GATE ========== */
+  .gate-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(26,26,26,0.55);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .gate-overlay.hidden { display: none; }
+  .gate-card {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    max-width: 460px;
+    width: 100%;
+    padding: 44px 36px;
+    position: relative;
+  }
+  .gate-card .label { margin-bottom: 16px; }
+  .gate-card h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: 32px;
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+  .gate-card p { color: var(--ink-2); margin-bottom: 24px; font-size: 15px; }
+  .gate-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid var(--ink);
+    font-family: 'Noto Serif JP', serif;
+    font-size: 22px;
+    padding: 8px 0 12px;
+    color: var(--ink);
+    outline: none;
+    margin-bottom: 28px;
+  }
+  .gate-input::placeholder { color: var(--ink-3); font-style: italic; font-family: 'Lora', serif; }
+  .gate-btn {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 14px 28px;
+    font-family: 'Manrope', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    font-size: 12px;
+    font-weight: 700;
+    width: 100%;
+    transition: all 0.2s ease;
+  }
+  .gate-btn:hover { background: var(--tokyo); }
+
+  /* ========== NAV BANNER ========== */
+  .who-bar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--paper);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 0;
+    backdrop-filter: blur(10px);
+    background: rgba(244, 237, 224, 0.95);
+  }
+  .who-bar-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .who-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px;
+  }
+  .who-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tokyo); animation: pulse 2s infinite; }
+  @keyframes pulse { 50% { opacity: 0.4; } }
+  .who-pill strong { font-weight: 700; }
+  .who-bar a.change {
+    font-family: 'Manrope', sans-serif;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-2);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .nav-cities {
+    display: flex;
+    gap: 22px;
+    font-family: 'Manrope', sans-serif;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 600;
+  }
+  .nav-cities a:hover { color: var(--tokyo); }
+
+  /* ========== ITINERARY STRIP ========== */
+  .itinerary {
+    padding: 80px 0 60px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .section-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  .section-eyebrow .line { width: 40px; height: 1px; background: var(--ink); }
+  .itinerary h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: clamp(32px, 5vw, 56px);
+    line-height: 1.05;
+    margin-bottom: 44px;
+    max-width: 720px;
+  }
+  .itinerary h2 .italic { font-style: italic; font-family: 'Lora', serif; font-weight: 400; }
+  .timeline {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+    margin-top: 40px;
+  }
+  .timeline-stop {
+    border-left: 2px solid var(--border);
+    padding: 4px 0 4px 20px;
+    transition: border-color 0.3s;
+  }
+  .timeline-stop:hover { border-left-color: var(--ink); }
+  .timeline-stop[data-city="tokyo"]:hover { border-left-color: var(--tokyo); }
+  .timeline-stop[data-city="kyoto"]:hover { border-left-color: var(--kyoto); }
+  .timeline-stop[data-city="osaka"]:hover { border-left-color: var(--osaka); }
+  .timeline-stop[data-city="seoul"]:hover { border-left-color: var(--seoul); }
+  .timeline-stop .num {
+    font-family: 'Manrope', sans-serif;
+    font-size: 12px;
+    color: var(--ink-3);
+    letter-spacing: 0.15em;
+    margin-bottom: 6px;
+  }
+  .timeline-stop .city-name {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: 24px;
+    line-height: 1.1;
+    margin-bottom: 4px;
+  }
+  .timeline-stop .city-native {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 16px;
+    color: var(--ink-3);
+    margin-bottom: 12px;
+  }
+  .timeline-stop .dates {
+    font-size: 13px;
+    color: var(--ink-2);
+    font-family: 'Manrope', sans-serif;
+    line-height: 1.4;
+  }
+  .timeline-stop .nights {
+    font-family: 'Manrope', sans-serif;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-3);
+    margin-top: 8px;
+  }
+
+  /* ========== CITY SECTION ========== */
+  .city {
+    padding: 100px 0;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .city-kanji {
+    position: absolute;
+    top: 40px;
+    right: -20px;
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 900;
+    font-size: clamp(140px, 18vw, 280px);
+    opacity: 0.05;
+    writing-mode: vertical-rl;
+    line-height: 0.9;
+    user-select: none;
+    pointer-events: none;
+  }
+  .city-header {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+    margin-bottom: 56px;
+    position: relative;
+    z-index: 2;
+  }
+  .city-num {
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    font-weight: 700;
+    color: var(--ink-3);
+    margin-bottom: 8px;
+  }
+  .city-title {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: clamp(56px, 10vw, 130px);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    margin-bottom: 16px;
+  }
+  .city-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 36px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    max-width: 720px;
+  }
+  .city-meta-item .label { display: block; margin-bottom: 6px; }
+  .city-meta-item .val { font-family: 'Noto Serif JP', serif; font-weight: 500; font-size: 18px; }
+
+  /* Per-city accent stripe */
+  .city[data-city="tokyo"] .city-title { color: var(--tokyo); }
+  .city[data-city="kyoto"] .city-title { color: var(--kyoto); }
+  .city[data-city="osaka"] .city-title { color: var(--osaka); }
+  .city[data-city="seoul"] .city-title { color: var(--seoul); }
+
+  /* ========== MAP ========== */
+  .city-map-wrap {
+    position: relative;
+    margin-bottom: 56px;
+    border: 1px solid var(--border);
+    background: var(--paper-2);
+  }
+  .city-map {
+    height: 420px;
+    width: 100%;
+    z-index: 1;
+  }
+  .map-legend {
+    background: var(--paper);
+    border-top: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    font-family: 'Manrope', sans-serif;
+    font-size: 12px;
+  }
+  .map-legend-item { display: flex; align-items: center; gap: 8px; }
+  .map-legend-pin {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--paper);
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+  .map-legend-pin.lodge { background: var(--tokyo); }
+  .map-legend-pin.attraction { background: var(--gold); }
+  .city[data-city="kyoto"] .map-legend-pin.lodge { background: var(--kyoto); }
+  .city[data-city="osaka"] .map-legend-pin.lodge { background: var(--osaka); }
+  .city[data-city="seoul"] .map-legend-pin.lodge { background: var(--seoul); }
+
+  /* Custom Leaflet popup */
+  .leaflet-popup-content-wrapper {
+    background: var(--paper);
+    border-radius: 0;
+    border: 1px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .leaflet-popup-tip { background: var(--paper); border: 1px solid var(--ink); }
+  .leaflet-popup-content {
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px;
+    margin: 12px 14px;
+  }
+  .leaflet-popup-content strong {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 15px;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  /* ========== OPTIONS ========== */
+  .options-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .options-header h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: 28px;
+  }
+  .options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 24px;
+  }
+  .option-card {
+    border: 1px solid var(--border);
+    background: var(--paper);
+    padding: 28px 26px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.25s ease;
+  }
+  .option-card:hover {
+    border-color: var(--ink);
+    transform: translateY(-3px);
+    box-shadow: 6px 6px 0 var(--border);
+  }
+  .option-card.picked {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, rgba(184,138,44,0.06) 0%, var(--paper) 80%);
+  }
+  .option-card.picked::before {
+    content: 'JOSH\'S PICK';
+    position: absolute;
+    top: -1px;
+    right: 24px;
+    background: var(--gold);
+    color: var(--paper);
+    font-family: 'Manrope', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    padding: 5px 12px;
+  }
+  .option-type {
+    font-family: 'Manrope', sans-serif;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    font-weight: 700;
+    color: var(--ink-3);
+    margin-bottom: 12px;
+  }
+  .option-name {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: 22px;
+    line-height: 1.2;
+    margin-bottom: 16px;
+    min-height: 53px;
+  }
+  .option-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 18px;
+    padding-bottom: 18px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .option-stat .label { display: block; margin-bottom: 4px; font-size: 10px; }
+  .option-stat .val {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 1;
+  }
+  .option-stat .val .small { font-size: 13px; font-weight: 400; color: var(--ink-2); }
+  .option-beds {
+    font-size: 14px;
+    color: var(--ink-2);
+    margin-bottom: 18px;
+    line-height: 1.5;
+  }
+  .option-beds strong { font-family: 'Manrope', sans-serif; font-weight: 600; color: var(--ink); }
+  .option-actions {
+    margin-top: auto;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    font-family: 'Manrope', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 11px 18px;
+    border: 1px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    transition: all 0.2s;
+    flex: 1;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:hover { background: var(--ink); color: var(--paper); }
+  .btn.primary { background: var(--ink); color: var(--paper); }
+  .btn.primary:hover { background: var(--tokyo); border-color: var(--tokyo); }
+  .city[data-city="kyoto"] .btn.primary:hover { background: var(--kyoto); border-color: var(--kyoto); }
+  .city[data-city="osaka"] .btn.primary:hover { background: var(--osaka); border-color: var(--osaka); }
+  .city[data-city="seoul"] .btn.primary:hover { background: var(--seoul); border-color: var(--seoul); }
+  .btn.voted { background: var(--gold); border-color: var(--gold); color: var(--paper); }
+  .btn.voted:hover { background: var(--gold); border-color: var(--gold); color: var(--paper); }
+  .vote-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'Manrope', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-2);
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+  }
+  .vote-count .voters {
+    color: var(--ink);
+    font-style: italic;
+    font-family: 'Lora', serif;
+    font-weight: 400;
+  }
+  .vote-count .voters:empty::before { content: '—'; color: var(--ink-3); }
+
+  /* ========== TALLY ========== */
+  .tally {
+    padding: 100px 0;
+    background: var(--paper-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .tally h2 {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: clamp(36px, 6vw, 64px);
+    line-height: 1;
+    margin-bottom: 16px;
+  }
+  .tally .subtitle {
+    font-family: 'Lora', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: var(--ink-2);
+    margin-bottom: 48px;
+  }
+  .tally-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 32px;
+  }
+  .tally-city {
+    background: var(--paper);
+    padding: 28px 24px;
+    border: 1px solid var(--border);
+  }
+  .tally-city h4 {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: 22px;
+    margin-bottom: 4px;
+  }
+  .tally-city[data-city="tokyo"] h4 { color: var(--tokyo); }
+  .tally-city[data-city="kyoto"] h4 { color: var(--kyoto); }
+  .tally-city[data-city="osaka"] h4 { color: var(--osaka); }
+  .tally-city[data-city="seoul"] h4 { color: var(--seoul); }
+  .tally-city .totals {
+    font-family: 'Manrope', sans-serif;
+    font-size: 12px;
+    color: var(--ink-3);
+    margin-bottom: 20px;
+    letter-spacing: 0.06em;
+  }
+  .tally-bar {
+    margin-bottom: 12px;
+  }
+  .tally-bar .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    margin-bottom: 4px;
+    font-family: 'Manrope', sans-serif;
+    gap: 8px;
+  }
+  .tally-bar .row .name { flex: 1; min-width: 0; }
+  .tally-bar .row .count { font-weight: 700; }
+  .tally-bar .track {
+    height: 6px;
+    background: var(--paper-2);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .tally-bar .fill {
+    height: 100%;
+    background: var(--ink);
+    transition: width 0.4s ease;
+  }
+  .tally-city[data-city="tokyo"] .tally-bar .fill { background: var(--tokyo); }
+  .tally-city[data-city="kyoto"] .tally-bar .fill { background: var(--kyoto); }
+  .tally-city[data-city="osaka"] .tally-bar .fill { background: var(--osaka); }
+  .tally-city[data-city="seoul"] .tally-bar .fill { background: var(--seoul); }
+
+  /* ========== TOTAL COST ========== */
+  .cost-summary {
+    padding: 100px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .cost-card {
+    border: 2px solid var(--ink);
+    padding: 48px 40px;
+    background: var(--paper);
+    max-width: 720px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .cost-card .label { margin-bottom: 12px; }
+  .cost-card h3 {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: 28px;
+    margin-bottom: 32px;
+  }
+  .cost-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 14px 0;
+    border-bottom: 1px dashed var(--border);
+    font-family: 'Manrope', sans-serif;
+  }
+  .cost-row:last-child { border-bottom: none; }
+  .cost-row .name { font-size: 16px; }
+  .cost-row .name strong {
+    display: block;
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+  .cost-row .name .pick {
+    display: block;
+    font-family: 'Lora', serif;
+    font-style: italic;
+    font-size: 13px;
+    color: var(--ink-3);
+    line-height: 1.3;
+  }
+  .cost-row.voted .name .pick { color: var(--ink-2); font-style: normal; font-family: 'Manrope', sans-serif; }
+  .cost-row .amount {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 700;
+    font-size: 22px;
+  }
+  .cost-row.total {
+    margin-top: 16px;
+    border-top: 2px solid var(--ink);
+    padding-top: 24px;
+  }
+  .cost-row.total .name { font-size: 18px; font-weight: 700; }
+  .cost-row.total .amount { font-size: 32px; color: var(--gold); }
+  .cost-card .per-person {
+    margin-top: 24px;
+    font-size: 14px;
+    color: var(--ink-2);
+    font-style: italic;
+    text-align: right;
+  }
+
+  /* ========== FOOTER ========== */
+  footer {
+    padding: 48px 0 64px;
+    text-align: center;
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  footer .stars {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 24px;
+    letter-spacing: 0.6em;
+    color: var(--ink-2);
+    margin-bottom: 24px;
+  }
+  footer p { line-height: 1.6; }
+  footer p + p { margin-top: 8px; }
+
+  /* ========== STATUS TOAST ========== */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(120px);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 14px 24px;
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 200;
+    transition: transform 0.3s ease;
+    max-width: 90%;
+    text-align: center;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ========== RESPONSIVE ========== */
+  @media (max-width: 880px) {
+    .container, .container-narrow { padding: 0 22px; }
+    .hero { padding: 60px 0 40px; min-height: auto; }
+    .hero-meta { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .timeline { grid-template-columns: 1fr; gap: 14px; }
+    .nav-cities { display: none; }
+    .city { padding: 64px 0; }
+    .city-header { margin-bottom: 36px; }
+    .city-meta { gap: 22px; }
+    .city-map { height: 320px; }
+    .options-grid { grid-template-columns: 1fr; gap: 18px; }
+    .option-card { padding: 22px 20px; }
+    .option-name { min-height: auto; }
+    .tally, .cost-summary { padding: 64px 0; }
+    .cost-card { padding: 32px 24px; }
+    .cost-row.total .amount { font-size: 26px; }
+    .who-bar-inner { font-size: 12px; }
+  }
+
+  /* ========== INTRO ANIMATION ========== */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .hero-eyebrow, .hero-title, .hero-meta { animation: fadeUp 0.8s ease backwards; }
+  .hero-eyebrow { animation-delay: 0.1s; }
+  .hero-title { animation-delay: 0.25s; }
+  .hero-meta { animation-delay: 0.4s; }
+</style>
+</head>
+<body>
+
+<!-- ============================================
+     NAME GATE
+     ============================================ -->
+<div id="gate" class="gate-overlay">
+  <div class="gate-card">
+    <div class="label">First Things First</div>
+    <h2>Who's voting?</h2>
+    <p>Enter your name (or nickname). We'll save it so you can vote on lodging across all four cities.</p>
+    <input id="gateInput" class="gate-input" type="text" placeholder="Your name" autocomplete="off" />
+    <button id="gateBtn" class="gate-btn">Let me in</button>
+  </div>
+</div>
+
+<!-- ============================================
+     WHO BAR (sticky)
+     ============================================ -->
+<div class="who-bar">
+  <div class="container who-bar-inner">
+    <div class="who-pill">
+      <span class="dot"></span>
+      <span>Voting as <strong id="whoName">—</strong></span>
+      <a class="change" id="changeName">change</a>
+    </div>
+    <nav class="nav-cities">
+      <a href="#tokyo">Tokyo</a>
+      <a href="#kyoto">Kyoto</a>
+      <a href="#osaka">Osaka</a>
+      <a href="#seoul">Seoul</a>
+      <a href="#tally">Tally</a>
+    </nav>
+  </div>
+</div>
+
+<!-- ============================================
+     HERO
+     ============================================ -->
+<section class="hero">
+  <div class="hero-kanji" aria-hidden="true">日本</div>
+  <div class="container hero-inner">
+    <div class="hero-eyebrow">
+      <div class="line"></div>
+      <div class="label">October 28 — November 9, 2026 · Six Travelers</div>
+    </div>
+    <h1 class="hero-title">
+      Japan <span class="light">×</span><br />
+      South <span class="accent">Korea</span>
+    </h1>
+    <div class="hero-meta">
+      <div class="hero-meta-item">
+        <div class="label">Cities</div>
+        <div class="num">4</div>
+        <div class="sub">Tokyo · Kyoto · Osaka · Seoul</div>
+      </div>
+      <div class="hero-meta-item">
+        <div class="label">Nights</div>
+        <div class="num">11</div>
+        <div class="sub">Oct 29 – Nov 9</div>
+      </div>
+      <div class="hero-meta-item">
+        <div class="label">Travelers</div>
+        <div class="num">6</div>
+        <div class="sub">Six adults</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     ITINERARY
+     ============================================ -->
+<section class="itinerary">
+  <div class="container">
+    <div class="section-eyebrow">
+      <div class="line"></div>
+      <div class="label">The Route</div>
+    </div>
+    <h2>Four cities, <span class="italic">eleven nights.</span></h2>
+    <div class="timeline">
+      <a href="#tokyo" class="timeline-stop" data-city="tokyo">
+        <div class="num">01</div>
+        <div class="city-name">Tokyo</div>
+        <div class="city-native">東京</div>
+        <div class="dates">Thu Oct 29 — Sun Nov 1</div>
+        <div class="nights">3 Nights</div>
+      </a>
+      <a href="#kyoto" class="timeline-stop" data-city="kyoto">
+        <div class="num">02</div>
+        <div class="city-name">Kyoto</div>
+        <div class="city-native">京都</div>
+        <div class="dates">Sun Nov 1 — Tue Nov 3</div>
+        <div class="nights">2 Nights</div>
+      </a>
+      <a href="#osaka" class="timeline-stop" data-city="osaka">
+        <div class="num">03</div>
+        <div class="city-name">Osaka</div>
+        <div class="city-native">大阪</div>
+        <div class="dates">Tue Nov 3 — Thu Nov 5</div>
+        <div class="nights">2 Nights</div>
+      </a>
+      <a href="#seoul" class="timeline-stop" data-city="seoul">
+        <div class="num">04</div>
+        <div class="city-name">Seoul</div>
+        <div class="city-native">서울</div>
+        <div class="dates">Thu Nov 5 — Mon Nov 9</div>
+        <div class="nights">4 Nights</div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================
+     CITY: TOKYO
+     ============================================ -->
+<section id="tokyo" class="city" data-city="tokyo">
+  <div class="city-kanji" aria-hidden="true">東京</div>
+  <div class="container">
+    <div class="city-header">
+      <div class="city-num">— 01 —</div>
+      <h2 class="city-title">Tokyo</h2>
+      <div class="city-meta">
+        <div class="city-meta-item">
+          <span class="label">Arrival</span>
+          <span class="val">Thursday, October 29</span>
+        </div>
+        <div class="city-meta-item">
+          <span class="label">Departure</span>
+          <span class="val">Sunday, November 1</span>
+        </div>
+        <div class="city-meta-item">
+          <span class="label">Nights</span>
+          <span class="val">3</span>
+        </div>
+        <div class="city-meta-item">
+          <span class="label">Area</span>
+          <span class="val">Shinjuku / Okubo</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="city-map-wrap">
+      <div id="map-tokyo" class="city-map"></div>
+      <div class="map-legend">
+        <div class="map-legend-item"><span class="map-legend-pin lodge"></span>Lodging Option</div>
+        <div class="map-legend-item"><span class="map-legend-pin attraction"></span>Major Attraction</div>
+        <div class="map-legend-item" style="margin-left:auto; color: var(--ink-3); font-style: italic;">Tap pins for details</div>
+      </div>
+    </div>
+
+    <div class="options-header">
+      <h3>Lodging Options</h3>
+      <div class="label">4 Choices</div>
+    </div>
+    <div class="options-grid" id="options-tokyo"></div>
+  </div>
+</section>
+
+<!-- ============================================
+     CITY: KYOTO
+     ============================================ -->
+<section id="kyoto" class="city" data-city="kyoto">
+  <div class="city-kanji" aria-hidden="true">京都</div>
+  <div class="container">
+    <div class="city-header">
+      <div class="city-num">— 02 —</div>
+      <h2 class="city-title">Kyoto</h2>
+      <div class="city-meta">
+        <div class="city-meta-item">
+          <span class="label">Arrival</span>
+          <span class="val">Sunday, November 1</span>
+        </div>
+        <div class="city-meta-item">
+          <span class="label">Departure</span>
+          <span class="val">Tuesday, November 3</span>
+        </div>
+        <div class="city-meta-item">
+          <span class="label">Nights</span>
+          <span class="val">2</span>
+        </div>
+        <div class="city-meta-item">
+          <span class="label">Area</span>
+          <span class="val">Kyoto Station</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="city-map-wrap">
+      <div id="map-kyoto" class="city-map"></div>
+      <div class="map-legend">
+        <div class="map-legend-item"><span class="map-legend-pin lodge"></span>Lodging Option</div>
+        <div class="map-legend-item"><span class="map-legend-pin attraction"></span>Major Attraction</div>
+        <div class="map-legend-item" style="margin-left:auto; color: var(--ink-3); font-style: italic;">Tap pins for details</div>
+      </div>
+    </div>
+
+    <div class="options-header">
+      <h3>Lodging Options</h3>
+      <div class="label">5 Choices</div>
+    </div>
+    <div class="options-grid" id="options-kyoto"></div>
+  </div>
+</section>
+
+<!-- ============================================
+     CITY: OSAKA
+     ============================================ -->
+<section id="osaka" class="city" data-city="osaka">
+  <div class="city-kanji" aria-hidden="true">大阪</div>
+  <div class="container">
+    <div class="city-header">
+      <div class="city-num">— 03 —</div>
+      <h2 class="city-title">Osaka</h2>
+      <div class="city-meta">
+        <div class="city-meta-item">
+          <span class="label">Arrival</span>
+          <span class="val">Tuesday, November 3</span>
+        </div>
+        <div class="city-meta-item">
+          <span class="label">Departure</span>
+          <span class="val">Thursday, November 5</span>
+        </div>
+        <div class="city-meta-item">
+          <span class="label">Nights</span>
+          <span class="val">2</span>
+        </div>
+        <div class="city-meta-item">
+          <span class="label">Area</span>
+          <span class="val">Kitahama / Umeda</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="city-map-wrap">
+      <div id="map-osaka" class="city-map"></div>
+      <div class="map-legend">
+        <div class="map-legend-item"><span class="map-legend-pin lodge"></span>Lodging Option</div>
+        <div class="map-legend-item"><span class="map-legend-pin attraction"></span>Major Attraction</div>
+        <div class="map-legend-item" style="margin-left:auto; color: var(--ink-3); font-style: italic;">Tap pins for details</div>
+      </div>
+    </div>
+
+    <div class="options-header">
+      <h3>Lodging Options</h3>
+      <div class="label">4 Choices</div>
+    </div>
+    <div class="options-grid" id="options-osaka"></div>
+  </div>
+</section>
+
+<!-- ============================================
+     CITY: SEOUL
+     ============================================ -->
+<section id="seoul" class="city" data-city="seoul">
+  <div class="city-kanji" aria-hidden="true">서울</div>
+  <div class="container">
+    <div class="city-header">
+      <div class="city-num">— 04 —</div>
+      <h2 class="city-title">Seoul</h2>
+      <div class="city-meta">
+        <div class="city-meta-item">
+          <span class="label">Arrival</span>
+          <span class="val">Thursday, November 5</span>
+        </div>
+        <div class="city-meta-item">
+          <span class="label">Departure</span>
+          <span class="val">Monday, November 9</span>
+        </div>
+        <div class="city-meta-item">
+          <span class="label">Nights</span>
+          <span class="val">4</span>
+        </div>
+        <div class="city-meta-item">
+          <span class="label">Area</span>
+          <span class="val">Jongno / Myeongdong</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="city-map-wrap">
+      <div id="map-seoul" class="city-map"></div>
+      <div class="map-legend">
+        <div class="map-legend-item"><span class="map-legend-pin lodge"></span>Lodging Option</div>
+        <div class="map-legend-item"><span class="map-legend-pin attraction"></span>Major Attraction</div>
+        <div class="map-legend-item" style="margin-left:auto; color: var(--ink-3); font-style: italic;">Tap pins for details</div>
+      </div>
+    </div>
+
+    <div class="options-header">
+      <h3>Lodging Options</h3>
+      <div class="label">9 Choices</div>
+    </div>
+    <div class="options-grid" id="options-seoul"></div>
+  </div>
+</section>
+
+<!-- ============================================
+     LIVE TALLY
+     ============================================ -->
+<section id="tally" class="tally">
+  <div class="container">
+    <div class="section-eyebrow">
+      <div class="line"></div>
+      <div class="label">Live Results</div>
+    </div>
+    <h2>Where we stand.</h2>
+    <p class="subtitle">Votes update in real time as everyone weighs in.</p>
+    <div class="tally-grid" id="tallyGrid"></div>
+  </div>
+</section>
+
+<!-- ============================================
+     YOUR TRIP TOTAL (dynamic)
+     ============================================ -->
+<section class="cost-summary">
+  <div class="container-narrow">
+    <div class="section-eyebrow">
+      <div class="line"></div>
+      <div class="label" id="costEyebrow">Your Trip Total</div>
+    </div>
+    <div class="cost-card">
+      <div class="label" id="costStatus">Based on Your Votes</div>
+      <h3 id="costGreeting">Your Picks</h3>
+
+      <div class="cost-row" data-city="tokyo">
+        <span class="name">
+          <strong>Tokyo</strong>
+          <em class="pick">— No vote yet —</em>
+        </span>
+        <span class="amount">—</span>
+      </div>
+      <div class="cost-row" data-city="kyoto">
+        <span class="name">
+          <strong>Kyoto</strong>
+          <em class="pick">— No vote yet —</em>
+        </span>
+        <span class="amount">—</span>
+      </div>
+      <div class="cost-row" data-city="osaka">
+        <span class="name">
+          <strong>Osaka</strong>
+          <em class="pick">— No vote yet —</em>
+        </span>
+        <span class="amount">—</span>
+      </div>
+      <div class="cost-row" data-city="seoul">
+        <span class="name">
+          <strong>Seoul</strong>
+          <em class="pick">— No vote yet —</em>
+        </span>
+        <span class="amount">—</span>
+      </div>
+      <div class="cost-row total">
+        <span class="name">Your Trip Total</span>
+        <span class="amount" id="costTotal">$0</span>
+      </div>
+      <div class="per-person" id="costPerPerson">Vote on a city above to start your total</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="stars">✦ ✦ ✦</div>
+    <p>Built for the Japan × Korea 2026 crew.</p>
+    <p>Vote early, vote often, then we lock these in.</p>
+  </div>
+</footer>
+
+<!-- Toast notification -->
+<div id="toast" class="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+  // ============================================================
+  // CONFIG: Apps Script endpoint for shared voting
+  // Replace with your deployed Apps Script URL after setup.
+  // If blank, votes are tracked locally only.
+  // ============================================================
+  const APPS_SCRIPT_URL = '';
+
+  // ============================================================
+  // DATA — LODGING OPTIONS
+  // ============================================================
+  const OPTIONS = {
+    tokyo: [
+      {
+        id: 'tokyo-vrbo-1',
+        type: 'VRBO',
+        name: 'Option 1 — Okubo, Shinjuku',
+        price: 1698,
+        nights: 3,
+        beds: { doubles: 3, twins: 3 },
+        bedText: '3 doubles · 3 twins (6 separate beds for 6)',
+        url: 'https://www.vrbo.com/7674710ha?chkin=2026-10-28&chkout=2026-11-01&d1=2026-10-28&d2=2026-11-01&startDate=2026-10-28&endDate=2026-11-01&x_pwa=1&rfrr=HSR&pwa_ts=1778677991481&referrerUrl=aHR0cHM6Ly93d3cudnJiby5jb20vSG90ZWwtU2VhcmNo&useRewards=false&adults=6&regionId=6347304&destination=Okubo%2C%20Tokyo%2C%20Tokyo%20Prefecture%2C%20Japan&destType=BOUNDING_BOX&neighborhoodId=553248635976381873&latLong=35.702488%2C139.703644&searchId=bc219892-0c5f-4264-a2b8-bd7cde8c40e0&sort=RECOMMENDED&top_dp=424&top_cur=USD&userIntent=&selectedRoomType=39969246&selectedRatePlan=00000728423099f34a0ebb51a91a2b13ac9e&expediaPropertyId=39969246',
+        lat: 35.702488, lng: 139.703644
+      },
+      {
+        id: 'tokyo-vrbo-2',
+        type: 'VRBO',
+        name: 'Option 2 — Shinjuku',
+        price: 1631,
+        nights: 3,
+        beds: { doubles: 3, twins: 2 },
+        bedText: '3 doubles · 2 twins (5 beds — one pair shares)',
+        url: 'https://www.vrbo.com/7440489ha?chkin=2026-10-28&chkout=2026-11-01&d1=2026-10-28&d2=2026-11-01&startDate=2026-10-28&endDate=2026-11-01&x_pwa=1&rfrr=HSR&pwa_ts=1778677159921&referrerUrl=aHR0cHM6Ly93d3cudnJiby5jb20vSG90ZWwtU2VhcmNo&useRewards=false&adults=6&regionId=179168&destination=Shinjuku%2C+Tokyo%2C+Tokyo+Prefecture%2C+Japan&destType=MARKET&neighborhoodId=179168&latLong=35.693763%2C139.703632&searchId=684df186-1d52-4212-9cdf-04e1a99677b0&sort=RECOMMENDED&top_dp=413&top_cur=USD&userIntent=&selectedRoomType=35671243&selectedRatePlan=0000dcf5cf9ee6eb412a8069b82ca3262ca5&expediaPropertyId=35671243',
+        lat: 35.693763, lng: 139.703632
+      },
+      {
+        id: 'tokyo-airbnb-3',
+        type: 'Airbnb',
+        name: 'Option 3 — Shinjuku',
+        price: 1765,
+        nights: 3,
+        beds: { doubles: 1, twins: 7 },
+        bedText: '1 double · 7 twins (max separate beds)',
+        url: 'https://www.airbnb.com/rooms/1517052329343209381?adults=6&check_in=2026-10-29&check_out=2026-11-01&location=Shinjuku%2C%20Tokyo%20Prefecture%2C%20Japan&search_mode=regular_search&source_impression_id=p3_1778679157_P3tWt6MaOwPU0tMn&previous_page_section_name=1001&federated_search_id=0ad5724d-83b5-479d-870a-177b511f6eb9',
+        lat: 35.690921, lng: 139.700258
+      },
+      {
+        id: 'tokyo-airbnb-4',
+        type: 'Airbnb',
+        name: 'Option 4 — Shinjuku',
+        price: 2164,
+        nights: 3,
+        beds: { doubles: 2, twins: 3 },
+        bedText: '2 doubles · 3 twins (5 beds — one pair shares)',
+        url: 'https://www.airbnb.com/rooms/19211909?adults=6&check_in=2026-10-29&check_out=2026-11-01&search_mode=regular_search&source_impression_id=p3_1778677723_P3uArONDm8XaHbVE&previous_page_section_name=1000&federated_search_id=0ad5724d-83b5-479d-870a-177b511f6eb9',
+        lat: 35.696500, lng: 139.706000,
+        picked: true
+      }
+    ],
+    kyoto: [
+      {
+        id: 'kyoto-blossom',
+        type: 'Hotel',
+        name: 'The Blossom Kyoto',
+        price: 1098,
+        nights: 2,
+        beds: { rooms: 2, twins: 6 },
+        bedText: 'Two rooms · 3 twins each (6 separate beds)',
+        url: 'https://www.expedia.com/Kyoto-Hotels-THE-BLOSSOM-KYOTO.h76497805.Hotel-Information?chkin=2026-11-01&chkout=2026-11-03&x_pwa=1&rfrr=HSR&pwa_ts=1778679761655&referrerUrl=aHR0cHM6Ly93d3cuZXhwZWRpYS5jb20vSG90ZWwtU2VhcmNo&useRewards=true&rm1=a3&rm2=a3&regionId=6160767&destination=Kyoto+Station%2C+Kyoto%2C+Kyoto+Prefecture%2C+Japan&destType=MARKET&neighborhoodId=179160&latLong=34.985855%2C135.75878&price=-3&price=1500&guestRating=45&sort=RECOMMENDED&top_dp=1098&top_cur=USD&userIntent=&selectedRoomType=316429476&selectedRatePlan=390991543&categorySearch=any_option&searchId=9e6862fd-bbfa-41d7-9878-45065d6004dc',
+        lat: 34.987100, lng: 135.762400
+      },
+      {
+        id: 'kyoto-mercure',
+        type: 'Hotel',
+        name: 'Mercure Kyoto Station',
+        price: 1215,
+        nights: 2,
+        beds: { rooms: 2, twins: 6 },
+        bedText: 'Two rooms · 3 twins each (6 separate beds)',
+        url: 'https://www.expedia.com/Kyoto-Hotels-Mercure-Kyoto-Station.h46949381.Hotel-Information?chkin=2026-11-01&chkout=2026-11-03&x_pwa=1&rfrr=HSR&pwa_ts=1778679761701&referrerUrl=aHR0cHM6Ly93d3cuZXhwZWRpYS5jb20vSG90ZWwtU2VhcmNo&useRewards=true&rm1=a3&rm2=a3&regionId=6160767&destination=Kyoto+Station%2C+Kyoto%2C+Kyoto+Prefecture%2C+Japan&destType=MARKET&neighborhoodId=179160&latLong=34.985855%2C135.75878&price=-3&price=1500&guestRating=45&sort=RECOMMENDED&top_dp=1215&top_cur=USD&userIntent=&selectedRoomType=325114936&selectedRatePlan=398230726&categorySearch=any_option&searchId=9e6862fd-bbfa-41d7-9878-45065d6004dc',
+        lat: 34.985000, lng: 135.758800
+      },
+      {
+        id: 'kyoto-doubletree',
+        type: 'Hotel',
+        name: 'DoubleTree by Hilton Kyoto Station',
+        price: 1203,
+        nights: 2,
+        beds: { rooms: 2, twins: 6 },
+        bedText: 'Two rooms · 3 twins each (6 separate beds)',
+        url: 'https://www.expedia.com/Kyoto-Hotels-Daiwa-Royal-Hotel-Grande-Kyoto.h21918553.Hotel-Information?chkin=2026-11-01&chkout=2026-11-03&x_pwa=1&rfrr=HSR&pwa_ts=1778679761694&referrerUrl=aHR0cHM6Ly93d3cuZXhwZWRpYS5jb20vSG90ZWwtU2VhcmNo&useRewards=true&rm1=a3&rm2=a3&regionId=6160767&destination=Kyoto+Station%2C+Kyoto%2C+Kyoto+Prefecture%2C+Japan&destType=MARKET&neighborhoodId=6004140&latLong=34.985855%2C135.75878&price=-3&price=1500&guestRating=45&sort=RECOMMENDED&top_dp=1203&top_cur=USD&userIntent=&selectedRoomType=324240103&selectedRatePlan=402286572&categorySearch=any_option&searchId=9e6862fd-bbfa-41d7-9878-45065d6004dc',
+        lat: 34.983700, lng: 135.761300
+      },
+      {
+        id: 'kyoto-century',
+        type: 'Hotel',
+        name: 'Kyoto Century Hotel',
+        price: 988,
+        nights: 2,
+        beds: { rooms: 2, twins: 6 },
+        bedText: 'Two rooms · 3 twins each (6 separate beds)',
+        url: 'https://www.expedia.com/Kyoto-Hotels-Kyoto-Century-Hotel.h6456413.Hotel-Information?chkin=2026-11-01&chkout=2026-11-03&x_pwa=1&rfrr=HSR&pwa_ts=1778679761672&referrerUrl=aHR0cHM6Ly93d3cuZXhwZWRpYS5jb20vSG90ZWwtU2VhcmNo&useRewards=true&rm1=a3&rm2=a3&regionId=6160767&destination=Kyoto+Station%2C+Kyoto%2C+Kyoto+Prefecture%2C+Japan&destType=MARKET&neighborhoodId=179160&latLong=34.985855%2C135.75878&price=-3&price=1500&guestRating=45&sort=RECOMMENDED&top_dp=988&top_cur=USD&userIntent=&selectedRoomType=201421681&selectedRatePlan=403816569&categorySearch=any_option&searchId=9e6862fd-bbfa-41d7-9878-45065d6004dc',
+        lat: 34.986400, lng: 135.760300,
+        picked: true
+      },
+      {
+        id: 'kyoto-vrbo-1',
+        type: 'VRBO',
+        name: 'Option 1 — Shimogyo Ward',
+        price: 1185,
+        nights: 2,
+        beds: { doubles: 2, twins: 3 },
+        bedText: '2 doubles · 3 twins (5 beds — one pair shares)',
+        url: 'https://www.vrbo.com/20057970ha?chkin=2026-11-01&chkout=2026-11-03&d1=2026-11-01&d2=2026-11-03&startDate=2026-11-01&endDate=2026-11-03&x_pwa=1&rfrr=HSR&pwa_ts=1778679885869&referrerUrl=aHR0cHM6Ly93d3cudnJiby5jb20vSG90ZWwtU2VhcmNo&useRewards=true&adults=6&regionId=179160&destination=Shimogyo+Ward%2C+Kyoto%2C+Kyoto+Prefecture%2C+Japan&destType=BOUNDING_BOX&neighborhoodId=6004140&latLong=34.992527%2C135.735096&searchId=9cebd752-6447-4b54-a34e-45a00fecc2b7&sort=RECOMMENDED&top_dp=593&top_cur=USD&userIntent=&selectedRoomType=109468123&selectedRatePlan=0000ac416c52073c4826b8169997ecc95ff2&expediaPropertyId=109468123',
+        lat: 34.992527, lng: 135.735096
+      }
+    ],
+    osaka: [
+      {
+        id: 'osaka-brighton',
+        type: 'Hotel',
+        name: 'Hotel Brighton City Osaka Kitahama',
+        price: 498,
+        nights: 2,
+        beds: { rooms: 2, twins: 6 },
+        bedText: 'Two rooms · 3 twins each (6 separate beds)',
+        url: 'https://www.expedia.com/Osaka-Hotels-Hotel-Brighton-City-Osaka-Kitahama.h1984925.Hotel-Information?chkin=2026-11-03&chkout=2026-11-05&x_pwa=1&rfrr=HSR&pwa_ts=1778680874207&referrerUrl=aHR0cHM6Ly93d3cuZXhwZWRpYS5jb20vSG90ZWwtU2VhcmNo&useRewards=true&rm1=a3&rm2=a3&regionId=6151244&destination=Osaka+Station%2C+Osaka%2C+Osaka+Prefecture%2C+Japan&destType=MARKET&neighborhoodId=6347465&latLong=34.702336%2C135.495565&price=-3&price=1000&guestRating=45&sort=RECOMMENDED&top_dp=432&top_cur=USD&userIntent=&selectedRoomType=325571370&selectedRatePlan=398508593&categorySearch=any_option&searchId=09acc599-aee2-4711-9052-9ed352c934a2',
+        lat: 34.692800, lng: 135.503100
+      },
+      {
+        id: 'osaka-mitsui',
+        type: 'Hotel',
+        name: 'Mitsui Garden Hotel Osaka Premier',
+        price: 769,
+        nights: 2,
+        beds: { rooms: 2, twins: 6 },
+        bedText: 'Two rooms · 3 twins each (6 separate beds)',
+        url: 'https://www.expedia.com/Osaka-Hotels-Mitsui-Garden-Hotel-Osaka-Premier.h7063747.Hotel-Information?chkin=2026-11-03&chkout=2026-11-05&x_pwa=1&rfrr=HSR&pwa_ts=1778680874163&referrerUrl=aHR0cHM6Ly93d3cuZXhwZWRpYS5jb20vSG90ZWwtU2VhcmNo&useRewards=true&rm1=a3&rm2=a3&regionId=6151244&destination=Osaka+Station%2C+Osaka%2C+Osaka+Prefecture%2C+Japan&destType=MARKET&neighborhoodId=6223470&latLong=34.702336%2C135.495565&price=-3&price=1000&guestRating=45&sort=RECOMMENDED&top_dp=769&top_cur=USD&userIntent=&selectedRoomType=326049760&selectedRatePlan=406532379&categorySearch=any_option&searchId=09acc599-aee2-4711-9052-9ed352c934a2',
+        lat: 34.694100, lng: 135.491200,
+        picked: true
+      },
+      {
+        id: 'osaka-royal-park',
+        type: 'Hotel',
+        name: 'The Royal Park Canvas — Osaka Kitahama',
+        price: 568,
+        nights: 2,
+        beds: { rooms: 2, twins: 6 },
+        bedText: 'Two rooms · 3 twins each (6 separate beds)',
+        url: 'https://www.expedia.com/Osaka-Hotels-The-Royal-Park-Canvas-Osaka-Kitahama.h31967640.Hotel-Information?chkin=2026-11-03&chkout=2026-11-05&x_pwa=1&rfrr=HSR&pwa_ts=1778680874159&referrerUrl=aHR0cHM6Ly93d3cuZXhwZWRpYS5jb20vSG90ZWwtU2VhcmNo&useRewards=true&rm1=a3&rm2=a3&regionId=6151244&destination=Osaka+Station%2C+Osaka%2C+Osaka+Prefecture%2C+Japan&destType=MARKET&neighborhoodId=553248635070802067&latLong=34.702336%2C135.495565&price=-3&price=1000&guestRating=45&sort=RECOMMENDED&top_dp=568&top_cur=USD&userIntent=&selectedRoomType=218735209&selectedRatePlan=278135860&categorySearch=any_option&searchId=09acc599-aee2-4711-9052-9ed352c934a2',
+        lat: 34.692100, lng: 135.504900
+      },
+      {
+        id: 'osaka-monterey',
+        type: 'Hotel',
+        name: 'Hotel Monterey Le Frere Osaka',
+        price: 692,
+        nights: 2,
+        beds: { rooms: 2, twins: 6 },
+        bedText: 'Two rooms · 3 twins each (6 separate beds)',
+        url: 'https://www.expedia.com/Osaka-Hotels-Hotel-Monterey-Le-Frere-Osaka.h22632204.Hotel-Information?chkin=2026-11-03&chkout=2026-11-05&x_pwa=1&rfrr=HSR&pwa_ts=1778680830853&referrerUrl=aHR0cHM6Ly93d3cuZXhwZWRpYS5jb20vSG90ZWwtU2VhcmNo&useRewards=true&rm1=a3&rm2=a3&regionId=6151244&destination=Osaka+Station%2C+Osaka%2C+Osaka+Prefecture%2C+Japan&destType=MARKET&neighborhoodId=553248635389799358&latLong=34.702336%2C135.495565&price=-3&price=1000&sort=RECOMMENDED&top_dp=621&top_cur=USD&userIntent=&selectedRoomType=220501062&selectedRatePlan=408053798&categorySearch=any_option&searchId=55200046-acb5-4c6d-8aac-6b8c1b26e049',
+        lat: 34.700200, lng: 135.499800
+      }
+    ],
+    seoul: [
+      {
+        id: 'seoul-amid',
+        type: 'Hotel',
+        name: 'Amid Hotel Seoul',
+        price: 1446,
+        nights: 4,
+        beds: { rooms: 2, twins: 6 },
+        bedText: 'Two rooms · 3 twins each (6 separate beds)',
+        url: 'https://www.expedia.com/Seoul-Hotels-Center-Mark-Hotel.h5490599.Hotel-Information?chkin=2026-11-05&chkout=2026-11-09&x_pwa=1&rfrr=HSR&pwa_ts=1778684495463&referrerUrl=aHR0cHM6Ly93d3cuZXhwZWRpYS5jb20vSG90ZWwtU2VhcmNo&useRewards=true&rm1=a3&rm2=a3&regionId=553248622832931550&destination=Insa-dong%2C+Seoul%2C+South+Korea&destType=BOUNDING_BOX&neighborhoodId=553248622832931550&latLong=37.571655%2C126.986229&price=-3&price=2000&guestRating=45&sort=RECOMMENDED&top_dp=1446&top_cur=USD&userIntent=&selectedRoomType=200224702&selectedRatePlan=207381662&categorySearch=hotels_option&searchId=3ae25ecc-988f-4c56-9721-9303f1ef48f7',
+        lat: 37.571655, lng: 126.986229,
+        picked: true
+      },
+      {
+        id: 'seoul-dripdrop',
+        type: 'Hotel',
+        name: 'Hotel Drip & Drop Myeongdong',
+        price: 1412,
+        nights: 4,
+        beds: { rooms: 2, doubles: 4 },
+        bedText: 'Two rooms · 2 doubles each (sharing required)',
+        url: 'https://www.expedia.com/Seoul-Hotels-HOTEL-DRIPDROP.h106630908.Hotel-Information?chkin=2026-11-05&chkout=2026-11-09&x_pwa=1&rfrr=HSR&pwa_ts=1778684495501&referrerUrl=aHR0cHM6Ly93d3cuZXhwZWRpYS5jb20vSG90ZWwtU2VhcmNo&useRewards=true&rm1=a3&rm2=a3&regionId=553248622832931550&destination=Insa-dong%2C+Seoul%2C+South+Korea&destType=BOUNDING_BOX&neighborhoodId=6156735&latLong=37.571655%2C126.986229&price=-3&price=2000&guestRating=45&sort=RECOMMENDED&top_dp=1412&top_cur=USD&userIntent=&selectedRoomType=325028708&selectedRatePlan=396462050&categorySearch=hotels_option&searchId=3ae25ecc-988f-4c56-9721-9303f1ef48f7',
+        lat: 37.563400, lng: 126.982600
+      },
+      {
+        id: 'seoul-prima',
+        type: 'Hotel',
+        name: 'The Prima Hotel Jongno',
+        price: 1530,
+        nights: 4,
+        beds: { rooms: 2 },
+        bedText: 'Two rooms · 1 queen + 1 twin each',
+        url: 'https://www.expedia.com/Seoul-Hotels-The-Prima-Hotel-Jongno.h101365285.Hotel-Information?chkin=2026-11-05&chkout=2026-11-09&x_pwa=1&rfrr=HSR&pwa_ts=1778684495466&referrerUrl=aHR0cHM6Ly93d3cuZXhwZWRpYS5jb20vSG90ZWwtU2VhcmNo&useRewards=true&rm1=a3&rm2=a3&regionId=553248622832931550&destination=Insa-dong%2C+Seoul%2C+South+Korea&destType=BOUNDING_BOX&neighborhoodId=553248635976381450&latLong=37.571655%2C126.986229&price=-3&price=2000&guestRating=45&sort=RECOMMENDED&top_dp=1530&top_cur=USD&userIntent=&selectedRoomType=324321250&selectedRatePlan=408676471&categorySearch=hotels_option&searchId=3ae25ecc-988f-4c56-9721-9303f1ef48f7',
+        lat: 37.572400, lng: 126.985100
+      },
+      {
+        id: 'seoul-midcity',
+        type: 'Hotel',
+        name: 'Hotel Midcity Myeongdong',
+        price: 1050,
+        nights: 4,
+        beds: { rooms: 2 },
+        bedText: 'Two rooms · 1 double + 1 twin each',
+        url: 'https://expe.onelink.me/hnLd/o6hma7z8',
+        lat: 37.564800, lng: 126.984000
+      },
+      {
+        id: 'seoul-uhsuite',
+        type: 'VRBO',
+        name: 'UH Suite The Jongno',
+        price: 945,
+        nights: 4,
+        beds: { queens: 3 },
+        bedText: '3 queens (each fits 2 — sharing required)',
+        url: 'https://www.vrbo.com/pdp/lo/43358413?chkin=2026-11-05&chkout=2026-11-09&d1=2026-11-05&d2=2026-11-09&startDate=2026-11-05&endDate=2026-11-09&x_pwa=1&rfrr=HSR&pwa_ts=1778682452476&referrerUrl=aHR0cHM6Ly93d3cudnJiby5jb20vSG90ZWwtU2VhcmNo&useRewards=true&adults=6&regionId=3124&destination=Seoul%2C%20South%20Korea&destType=MARKET&neighborhoodId=553248622832931550&latLong=37.566535%2C126.977969&total_price=-3%2C2000&pricing_group=total_price&searchId=70b23715-6f04-428c-ad01-80f3570ee6d7&sort=REVIEW_COUNT&top_dp=238&top_cur=USD&userIntent=&selectedRoomType=322923504&selectedRatePlan=392096843&expediaPropertyId=43358413',
+        lat: 37.566535, lng: 126.977969
+      },
+      {
+        id: 'seoul-airbnb-2',
+        type: 'Airbnb',
+        name: 'Option 2 — Jongno',
+        price: 1306,
+        nights: 4,
+        beds: { queens: 5 },
+        bedText: '5 queens (most space; one pair may share)',
+        url: 'https://www.airbnb.com/rooms/1251917739860807740?adults=6&check_in=2026-11-05&check_out=2026-11-09&search_mode=regular_search&source_impression_id=p3_1778683613_P3n3_TMuExI6XOW6&previous_page_section_name=1000&federated_search_id=f57c8364-eda8-4187-98ae-3d9acff024e2',
+        lat: 37.570200, lng: 126.989000
+      },
+      {
+        id: 'seoul-airbnb-3',
+        type: 'Airbnb',
+        name: 'Option 3 — Jongno',
+        price: 1788,
+        nights: 4,
+        beds: { queens: 3 },
+        bedText: '3 queens (sharing required)',
+        url: 'https://www.airbnb.com/rooms/1472967747709137144?adults=6&check_in=2026-11-05&check_out=2026-11-09&search_mode=regular_search&source_impression_id=p3_1778682593_P3urwOVm1HclhRX_&previous_page_section_name=1000&federated_search_id=4bd158c5-2cba-4abe-91b8-bd9d911b1737',
+        lat: 37.568500, lng: 126.991500
+      },
+      {
+        id: 'seoul-airbnb-4',
+        type: 'Airbnb',
+        name: 'Option 4 — Jongno',
+        price: 1349,
+        nights: 4,
+        beds: { queens: 4 },
+        bedText: '4 queens (two pairs share)',
+        url: 'https://www.airbnb.com/rooms/1607853066328183864?adults=6&check_in=2026-11-05&check_out=2026-11-09&search_mode=regular_search&source_impression_id=p3_1778682593_P3xCnxj2UxwcrJvy&previous_page_section_name=1000&federated_search_id=4bd158c5-2cba-4abe-91b8-bd9d911b1737',
+        lat: 37.575100, lng: 126.984500
+      },
+      {
+        id: 'seoul-airbnb-5',
+        type: 'Airbnb',
+        name: 'Option 5 — Jongno',
+        price: 1783,
+        nights: 4,
+        beds: { queens: 4 },
+        bedText: '4 queens (two pairs share)',
+        url: 'https://www.airbnb.com/rooms/1557157602285191416?adults=6&check_in=2026-11-05&check_out=2026-11-09&search_mode=regular_search&source_impression_id=p3_1778682593_P3amTzObJWsbCgdq&previous_page_section_name=1000&federated_search_id=4bd158c5-2cba-4abe-91b8-bd9d911b1737',
+        lat: 37.567800, lng: 126.987200
+      }
+    ]
+  };
+
+  // ============================================================
+  // ATTRACTIONS for each city map
+  // ============================================================
+  const ATTRACTIONS = {
+    tokyo: [
+      { name: 'Shibuya Crossing', lat: 35.6595, lng: 139.7005 },
+      { name: 'Senso-ji Temple (Asakusa)', lat: 35.7148, lng: 139.7967 },
+      { name: 'Tokyo Tower', lat: 35.6586, lng: 139.7454 },
+      { name: 'Shinjuku Gyoen', lat: 35.6852, lng: 139.7100 },
+      { name: 'Tsukiji Outer Market', lat: 35.6655, lng: 139.7704 },
+      { name: 'teamLab Planets', lat: 35.6491, lng: 139.7906 },
+      { name: 'Akihabara', lat: 35.7022, lng: 139.7745 },
+      { name: 'Harajuku / Takeshita St.', lat: 35.6702, lng: 139.7026 }
+    ],
+    kyoto: [
+      { name: 'Fushimi Inari Shrine', lat: 34.9671, lng: 135.7727 },
+      { name: 'Kinkaku-ji (Golden Pavilion)', lat: 35.0394, lng: 135.7292 },
+      { name: 'Arashiyama Bamboo Grove', lat: 35.0170, lng: 135.6720 },
+      { name: 'Gion District', lat: 35.0037, lng: 135.7785 },
+      { name: 'Kiyomizu-dera Temple', lat: 34.9949, lng: 135.7851 },
+      { name: 'Nijo Castle', lat: 35.0142, lng: 135.7480 }
+    ],
+    osaka: [
+      { name: 'Osaka Castle', lat: 34.6873, lng: 135.5259 },
+      { name: 'Dotonbori', lat: 34.6687, lng: 135.5018 },
+      { name: 'Universal Studios Japan', lat: 34.6655, lng: 135.4323 },
+      { name: 'Kuromon Ichiba Market', lat: 34.6663, lng: 135.5061 },
+      { name: 'Umeda Sky Building', lat: 34.7053, lng: 135.4905 },
+      { name: 'Shinsekai / Tsutenkaku', lat: 34.6524, lng: 135.5063 }
+    ],
+    seoul: [
+      { name: 'Gyeongbokgung Palace', lat: 37.5796, lng: 126.9770 },
+      { name: 'N Seoul Tower', lat: 37.5512, lng: 126.9882 },
+      { name: 'Myeongdong District', lat: 37.5634, lng: 126.9826 },
+      { name: 'Bukchon Hanok Village', lat: 37.5826, lng: 126.9836 },
+      { name: 'Hongdae', lat: 37.5563, lng: 126.9237 },
+      { name: 'Insadong', lat: 37.5740, lng: 126.9853 },
+      { name: 'Changdeokgung Palace', lat: 37.5795, lng: 126.9910 },
+      { name: 'Dongdaemun (DDP)', lat: 37.5663, lng: 127.0095 }
+    ]
+  };
+
+  const CITY_ACCENTS = {
+    tokyo:  '#8b1a1a',
+    kyoto:  '#5a6b3d',
+    osaka:  '#b07d2c',
+    seoul:  '#2c3e5c'
+  };
+
+  // ============================================================
+  // STATE
+  // ============================================================
+  let voterName = localStorage.getItem('jpkr_voter') || '';
+  // Local votes: { [city]: optionId }
+  let myVotes = JSON.parse(localStorage.getItem('jpkr_votes') || '{}');
+  // All votes (from backend): { [city]: { [optionId]: [name, name, ...] } }
+  let allVotes = { tokyo: {}, kyoto: {}, osaka: {}, seoul: {} };
+
+  // ============================================================
+  // HELPERS
+  // ============================================================
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => document.querySelectorAll(sel);
+  const fmtMoney = (n) => '$' + n.toLocaleString();
+  const perPerson = (price) => Math.round(price / 6);
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // ============================================================
+  // NAME GATE
+  // ============================================================
+  function showGate() {
+    $('#gate').classList.remove('hidden');
+    setTimeout(() => $('#gateInput').focus(), 100);
+  }
+  function hideGate() {
+    $('#gate').classList.add('hidden');
+  }
+  function setVoterName(name) {
+    voterName = name.trim();
+    localStorage.setItem('jpkr_voter', voterName);
+    $('#whoName').textContent = voterName;
+    hideGate();
+  }
+
+  if (voterName) {
+    $('#whoName').textContent = voterName;
+    hideGate();
+  } else {
+    showGate();
+  }
+
+  $('#gateBtn').addEventListener('click', () => {
+    const val = $('#gateInput').value.trim();
+    if (val.length < 1) {
+      $('#gateInput').style.borderBottomColor = 'var(--tokyo)';
+      return;
+    }
+    setVoterName(val);
+  });
+  $('#gateInput').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') $('#gateBtn').click();
+  });
+  $('#changeName').addEventListener('click', () => {
+    $('#gateInput').value = voterName;
+    showGate();
+  });
+
+  // ============================================================
+  // RENDER OPTION CARDS
+  // ============================================================
+  function renderOptions() {
+    for (const city of Object.keys(OPTIONS)) {
+      const grid = $('#options-' + city);
+      grid.innerHTML = '';
+      OPTIONS[city].forEach((opt, idx) => {
+        const isVoted = myVotes[city] === opt.id;
+        const card = document.createElement('div');
+        card.className = 'option-card' + (opt.picked ? ' picked' : '');
+        card.innerHTML = `
+          <div class="option-type">${opt.type}</div>
+          <div class="option-name">${opt.name}</div>
+          <div class="option-stats">
+            <div class="option-stat">
+              <span class="label">Total</span>
+              <span class="val">${fmtMoney(opt.price)}</span>
+            </div>
+            <div class="option-stat">
+              <span class="label">Per Person</span>
+              <span class="val">$${perPerson(opt.price)}</span>
+            </div>
+          </div>
+          <div class="option-beds">${opt.bedText}</div>
+          <div class="option-actions">
+            ${opt.url && opt.url !== '#' ? `<a class="btn" href="${opt.url}" target="_blank" rel="noopener">View Listing →</a>` : ''}
+            <button class="btn primary vote-btn ${isVoted ? 'voted' : ''}" data-city="${city}" data-option="${opt.id}">
+              ${isVoted ? '✓ Your Vote' : 'Vote for This'}
+            </button>
+          </div>
+          <div class="vote-count" id="vc-${opt.id}">
+            <span class="count">0 votes</span>
+            <span class="voters"></span>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+    // Attach vote handlers
+    $$('.vote-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const city = btn.dataset.city;
+        const optionId = btn.dataset.option;
+        castVote(city, optionId);
+      });
+    });
+  }
+
+  // ============================================================
+  // VOTING
+  // ============================================================
+  async function castVote(city, optionId) {
+    if (!voterName) {
+      showGate();
+      return;
+    }
+    const previousOption = myVotes[city];
+    myVotes[city] = optionId;
+    localStorage.setItem('jpkr_votes', JSON.stringify(myVotes));
+
+    // Optimistic update
+    updateAllVotesLocally(city, optionId, previousOption);
+    renderOptions();
+    updateVoteDisplay();
+    updateTally();
+    updateCostSummary();
+
+    toast(`Voted for ${OPTIONS[city].find(o => o.id === optionId).name.split('—')[0].trim()}`);
+
+    // Sync to backend
+    if (APPS_SCRIPT_URL) {
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            name: voterName,
+            city: city,
+            optionId: optionId,
+            timestamp: new Date().toISOString()
+          })
+        });
+        // Refresh from server
+        await loadAllVotes();
+        updateVoteDisplay();
+        updateTally();
+      } catch (e) {
+        toast('Saved locally — backend offline');
+      }
+    }
+  }
+
+  function updateAllVotesLocally(city, newOption, previousOption) {
+    if (!allVotes[city]) allVotes[city] = {};
+    // Remove voter from previous option
+    if (previousOption && allVotes[city][previousOption]) {
+      allVotes[city][previousOption] = allVotes[city][previousOption].filter(n => n !== voterName);
+      if (allVotes[city][previousOption].length === 0) delete allVotes[city][previousOption];
+    }
+    // Add voter to new option
+    if (!allVotes[city][newOption]) allVotes[city][newOption] = [];
+    if (!allVotes[city][newOption].includes(voterName)) {
+      allVotes[city][newOption].push(voterName);
+    }
+  }
+
+  async function loadAllVotes() {
+    if (!APPS_SCRIPT_URL) {
+      // Use only my local votes
+      allVotes = { tokyo: {}, kyoto: {}, osaka: {}, seoul: {} };
+      for (const [city, optionId] of Object.entries(myVotes)) {
+        if (voterName) {
+          allVotes[city][optionId] = [voterName];
+        }
+      }
+      return;
+    }
+    try {
+      const res = await fetch(APPS_SCRIPT_URL);
+      const data = await res.json();
+      // Expected format: { tokyo: { optionId: [names...] }, ... }
+      allVotes = data.votes || { tokyo: {}, kyoto: {}, osaka: {}, seoul: {} };
+    } catch (e) {
+      console.warn('Could not load votes:', e);
+    }
+  }
+
+  function updateVoteDisplay() {
+    for (const [city, optionVotes] of Object.entries(allVotes)) {
+      OPTIONS[city].forEach((opt) => {
+        const el = document.getElementById('vc-' + opt.id);
+        if (!el) return;
+        const voters = optionVotes[opt.id] || [];
+        el.querySelector('.count').textContent = `${voters.length} ${voters.length === 1 ? 'vote' : 'votes'}`;
+        el.querySelector('.voters').textContent = voters.length ? `· ${voters.join(', ')}` : '';
+      });
+    }
+  }
+
+  // ============================================================
+  // YOUR-TRIP COST SUMMARY (personal, based on user's votes)
+  // ============================================================
+  function updateCostSummary() {
+    const cities = ['tokyo', 'kyoto', 'osaka', 'seoul'];
+    const cityLabels = { tokyo: 'Tokyo', kyoto: 'Kyoto', osaka: 'Osaka', seoul: 'Seoul' };
+    let total = 0;
+    let voted = 0;
+
+    cities.forEach((city) => {
+      const row = document.querySelector(`.cost-row[data-city="${city}"]`);
+      if (!row) return;
+      const pickEl = row.querySelector('.pick');
+      const amountEl = row.querySelector('.amount');
+      const myVoteId = myVotes[city];
+
+      if (myVoteId) {
+        const opt = OPTIONS[city].find((o) => o.id === myVoteId);
+        if (opt) {
+          // Clean up display name (strip leading "Option N — " prefix for readability)
+          let displayName = opt.name.replace(/^Option \d+\s*—\s*/, '');
+          pickEl.textContent = `${opt.type} · ${displayName}`;
+          amountEl.textContent = fmtMoney(opt.price);
+          total += opt.price;
+          voted++;
+          row.classList.add('voted');
+          return;
+        }
+      }
+      pickEl.textContent = '— No vote yet —';
+      amountEl.textContent = '—';
+      row.classList.remove('voted');
+    });
+
+    const totalEl = document.getElementById('costTotal');
+    const statusEl = document.getElementById('costStatus');
+    const greetingEl = document.getElementById('costGreeting');
+    const ppEl = document.getElementById('costPerPerson');
+
+    totalEl.textContent = total > 0 ? fmtMoney(total) : '$0';
+    const pp = total > 0 ? Math.round(total / 6) : 0;
+
+    if (voted === 0) {
+      statusEl.textContent = 'Based on Your Votes';
+      greetingEl.textContent = 'Your Picks';
+      ppEl.textContent = 'Vote on a city above to start your total';
+    } else if (voted === 4) {
+      statusEl.textContent = 'All 4 Cities · Voted';
+      greetingEl.textContent = voterName ? `${voterName}'s Trip` : 'Your Full Trip';
+      ppEl.innerHTML = `<strong style="color:var(--ink); font-style:normal; font-family:'Manrope',sans-serif;">≈ ${fmtMoney(pp)} per person</strong> · across 11 nights`;
+    } else {
+      statusEl.textContent = `${voted} of 4 Cities Voted`;
+      greetingEl.textContent = 'Your Picks So Far';
+      ppEl.textContent = `≈ ${fmtMoney(pp)} per person so far · ${4 - voted} ${4 - voted === 1 ? 'city' : 'cities'} to go`;
+    }
+  }
+  // ============================================================
+  // TALLY
+  // ============================================================
+  function updateTally() {
+    const grid = $('#tallyGrid');
+    grid.innerHTML = '';
+    const cityNames = { tokyo: 'Tokyo', kyoto: 'Kyoto', osaka: 'Osaka', seoul: 'Seoul' };
+    for (const city of ['tokyo', 'kyoto', 'osaka', 'seoul']) {
+      const totalVotes = Object.values(allVotes[city] || {}).reduce((s, arr) => s + arr.length, 0);
+      const sortedOpts = OPTIONS[city]
+        .map(opt => ({ opt, count: (allVotes[city][opt.id] || []).length }))
+        .sort((a, b) => b.count - a.count)
+        .filter(x => x.count > 0);
+
+      const box = document.createElement('div');
+      box.className = 'tally-city';
+      box.dataset.city = city;
+      let bars = '';
+      if (sortedOpts.length === 0) {
+        bars = `<div style="font-family:'Lora',serif;font-style:italic;color:var(--ink-3);font-size:14px;padding:8px 0;">No votes yet.</div>`;
+      } else {
+        sortedOpts.forEach(({ opt, count }) => {
+          const pct = totalVotes ? (count / 6) * 100 : 0;
+          bars += `
+            <div class="tally-bar">
+              <div class="row">
+                <span class="name">${opt.name.replace(/—.*/, '').trim() || opt.name}</span>
+                <span class="count">${count}</span>
+              </div>
+              <div class="track"><div class="fill" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        });
+      }
+      box.innerHTML = `
+        <h4>${cityNames[city]}</h4>
+        <div class="totals">${totalVotes} of 6 votes cast</div>
+        ${bars}
+      `;
+      grid.appendChild(box);
+    }
+  }
+
+  // ============================================================
+  // MAPS
+  // ============================================================
+  function createPin(color) {
+    if (typeof L === 'undefined') return null;
+    return L.divIcon({
+      className: 'custom-pin',
+      html: `<div style="width:18px;height:18px;border-radius:50%;background:${color};border:3px solid #f4ede0;box-shadow:0 0 0 1px #1a1a1a, 2px 2px 4px rgba(0,0,0,0.25);"></div>`,
+      iconSize: [18, 18],
+      iconAnchor: [9, 9]
+    });
+  }
+
+  function buildMap(city, divId) {
+    if (typeof L === 'undefined') {
+      showMapFallback(divId, 'Map library not loaded — will appear when site is deployed.');
+      return;
+    }
+    const container = document.getElementById(divId);
+    if (!container) return;
+
+    try {
+      const opts = OPTIONS[city];
+      const attrs = ATTRACTIONS[city];
+      const accent = CITY_ACCENTS[city];
+
+      // Bounding box of all pins
+      const allLats = opts.map(o => o.lat).concat(attrs.map(a => a.lat));
+      const allLngs = opts.map(o => o.lng).concat(attrs.map(a => a.lng));
+      const minLat = Math.min(...allLats), maxLat = Math.max(...allLats);
+      const minLng = Math.min(...allLngs), maxLng = Math.max(...allLngs);
+
+      const map = L.map(divId, {
+        scrollWheelZoom: false,
+        zoomControl: true
+      }).fitBounds([[minLat, minLng], [maxLat, maxLng]], { padding: [30, 30] });
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '© OpenStreetMap © CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19
+      }).addTo(map);
+
+      // Lodging pins
+      opts.forEach((opt) => {
+        const marker = L.marker([opt.lat, opt.lng], { icon: createPin(accent) }).addTo(map);
+        const pickBadge = opt.picked
+          ? ' <span style="display:inline-block;background:#b88a2c;color:#f4ede0;padding:2px 6px;font-size:10px;font-weight:700;letter-spacing:0.1em;margin-left:4px;">JOSH&#39;S PICK</span>'
+          : '';
+        const linkHtml = (opt.url && opt.url !== '#')
+          ? `<a href="${opt.url}" target="_blank" rel="noopener" style="font-size:12px;font-weight:600;text-decoration:underline;">View listing →</a>`
+          : '';
+        marker.bindPopup(`
+          <strong>${opt.type} · ${opt.name}</strong>
+          <span style="display:block;margin:6px 0 2px;font-size:13px;">${fmtMoney(opt.price)} total · ${opt.bedText}</span>
+          ${linkHtml}
+          ${pickBadge}
+        `);
+      });
+
+      // Attraction pins
+      attrs.forEach((a) => {
+        const marker = L.marker([a.lat, a.lng], { icon: createPin('#b88a2c') }).addTo(map);
+        marker.bindPopup(`<strong>${a.name}</strong><span style="font-size:12px;color:#7a7a7a;">Major Attraction</span>`);
+      });
+    } catch (err) {
+      console.warn('Map failed for ' + city + ':', err);
+      showMapFallback(divId, 'Map could not load — will appear when site is deployed.');
+    }
+  }
+
+  function showMapFallback(divId, msg) {
+    const el = document.getElementById(divId);
+    if (!el) return;
+    el.style.display = 'flex';
+    el.style.alignItems = 'center';
+    el.style.justifyContent = 'center';
+    el.style.background = 'var(--paper-2)';
+    el.style.padding = '40px 20px';
+    el.style.textAlign = 'center';
+    el.innerHTML = `<div style="font-family:'Lora',serif;font-style:italic;color:var(--ink-2);font-size:15px;line-height:1.5;max-width:340px;">${msg}</div>`;
+  }
+
+  // ============================================================
+  // INIT
+  // ============================================================
+  async function init() {
+    try {
+      renderOptions();
+      await loadAllVotes();
+      updateVoteDisplay();
+      updateTally();
+      updateCostSummary();
+      // Build maps after a tick so Leaflet finishes loading
+      setTimeout(() => {
+        ['tokyo', 'kyoto', 'osaka', 'seoul'].forEach((c) => {
+          try { buildMap(c, 'map-' + c); } catch (e) { console.warn('map err', c, e); }
+        });
+      }, 200);
+    } catch (err) {
+      console.warn('Init error:', err);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+</script>
+</body>
+</html>
